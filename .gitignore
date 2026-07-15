@@ -43,3 +43,6 @@ next-env.d.ts
 
 # raw logo export files (already copied into public/logo/ with clean names)
 /Lean startup-*.png
+
+# raw photo uploads (already copied into public/photos/ with clean names)
+/images/

@@ -36,8 +36,8 @@ export function Approach() {
         <div className="grid items-center gap-12 lg:grid-cols-2 lg:gap-16">
           <div className="relative order-2 aspect-[4/3] w-full overflow-hidden rounded-2xl border border-border lg:order-1">
             <Image
-              src="https://picsum.photos/seed/lean-market-team-review/1100/850"
-              alt="Point d'étape avec un client Lean Market"
+              src="/photos/approach-team-training.jpg"
+              alt="Remise de certificats lors d'une formation à laquelle Lean Market a pris part"
               fill
               sizes="(min-width: 1024px) 45vw, 90vw"
               className="object-cover"

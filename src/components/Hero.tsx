@@ -45,8 +45,8 @@ export function Hero() {
         >
           <div className="relative aspect-[4/5] w-full overflow-hidden rounded-2xl border border-border sm:aspect-[5/4] lg:aspect-[4/5]">
             <Image
-              src="https://picsum.photos/seed/lean-market-strategy-desk/1000/1250"
-              alt="Séance de travail stratégique chez Lean Market"
+              src="/photos/hero-expert-session.jpg"
+              alt="Membre de l'équipe Lean Market lors d'une session de formation"
               fill
               priority
               sizes="(min-width: 1024px) 40vw, 90vw"
