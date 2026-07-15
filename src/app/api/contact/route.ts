@@ -10,7 +10,7 @@ import {
 } from "@/lib/emailTemplates";
 
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-const FROM_ADDRESS = "Lean Market <onboarding@resend.dev>";
+const FROM_ADDRESS = "Lean Market <contact@mail.lean-market.com>";
 
 type ContactPayload = {
   name?: string;
