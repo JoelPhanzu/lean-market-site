@@ -1,17 +1,118 @@
 "use client";
 
-import { useState, type FormEvent } from "react";
+import { useRef, useState, type ChangeEvent, type FormEvent } from "react";
 import {
   X,
   EnvelopeSimple,
   WhatsappLogo,
   CircleNotch,
+  Paperclip,
 } from "@phosphor-icons/react/dist/ssr";
 import { services, getServiceById } from "@/lib/services";
 import { CONTACT_EMAIL, WHATSAPP_DISPLAY, whatsappLink } from "@/lib/contact";
 import { useSelection } from "./SelectionContext";
 
 type Status = "idle" | "submitting" | "error" | "sent";
+
+const MAX_FILE_BYTES = 8 * 1024 * 1024; // 8MB
+const PDF_TYPES = ["application/pdf"];
+const DOCUMENT_TYPES = [
+  "application/pdf",
+  "image/png",
+  "image/jpeg",
+  "image/webp",
+  "application/msword",
+  "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+  "application/vnd.openxmlformats-officedocument.presentationml.presentation",
+  "application/zip",
+];
+
+function formatBytes(bytes: number) {
+  return `${(bytes / (1024 * 1024)).toFixed(1)} Mo`;
+}
+
+function FileField({
+  id,
+  label,
+  hint,
+  accept,
+  allowedTypes,
+  file,
+  onChange,
+  onError,
+}: {
+  id: string;
+  label: string;
+  hint: string;
+  accept: string;
+  allowedTypes: string[];
+  file: File | null;
+  onChange: (file: File | null) => void;
+  onError: (message: string) => void;
+}) {
+  const inputRef = useRef<HTMLInputElement>(null);
+
+  function handleFileChange(e: ChangeEvent<HTMLInputElement>) {
+    const selected = e.target.files?.[0] ?? null;
+    if (!selected) {
+      onChange(null);
+      return;
+    }
+    if (!allowedTypes.includes(selected.type)) {
+      onError(`Le format de "${selected.name}" n'est pas accepté.`);
+      e.target.value = "";
+      return;
+    }
+    if (selected.size > MAX_FILE_BYTES) {
+      onError(`"${selected.name}" dépasse la taille maximale de 8 Mo.`);
+      e.target.value = "";
+      return;
+    }
+    onChange(selected);
+  }
+
+  function handleRemove() {
+    onChange(null);
+    if (inputRef.current) inputRef.current.value = "";
+  }
+
+  return (
+    <div className="flex flex-col gap-1.5">
+      <label htmlFor={id} className="text-sm font-medium text-fg">
+        {label} <span className="text-fg-muted">(facultatif)</span>
+      </label>
+      {file ? (
+        <div className="flex items-center justify-between gap-3 rounded-lg border border-border bg-bg px-3.5 py-2.5 text-sm text-fg">
+          <span className="flex min-w-0 items-center gap-2">
+            <Paperclip size={16} className="shrink-0 text-fg-muted" />
+            <span className="truncate">{file.name}</span>
+            <span className="shrink-0 text-xs text-fg-muted">
+              {formatBytes(file.size)}
+            </span>
+          </span>
+          <button
+            type="button"
+            onClick={handleRemove}
+            aria-label={`Retirer ${file.name}`}
+            className="shrink-0 text-fg-muted hover:text-fg"
+          >
+            <X size={14} weight="bold" />
+          </button>
+        </div>
+      ) : (
+        <input
+          ref={inputRef}
+          id={id}
+          type="file"
+          accept={accept}
+          onChange={handleFileChange}
+          className="rounded-lg border border-border bg-bg px-3.5 py-2.5 text-sm text-fg-muted file:mr-3 file:rounded-full file:border-0 file:bg-gold-soft file:px-3 file:py-1.5 file:text-xs file:font-medium file:text-fg hover:file:brightness-95"
+        />
+      )}
+      <p className="text-xs text-fg-muted">{hint}</p>
+    </div>
+  );
+}
 
 export function ContactSection() {
   const { selectedIds, toggleService } = useSelection();
@@ -22,6 +123,27 @@ export function ContactSection() {
   const [company, setCompany] = useState(""); // honeypot
   const [status, setStatus] = useState<Status>("idle");
   const [errorMessage, setErrorMessage] = useState("");
+
+  const [sitePresentationFile, setSitePresentationFile] = useState<File | null>(null);
+  const [brandingFile, setBrandingFile] = useState<File | null>(null);
+  const [contentSamplesFile, setContentSamplesFile] = useState<File | null>(null);
+  const [auditUrl, setAuditUrl] = useState("");
+  const [socialWebsite, setSocialWebsite] = useState("");
+  const [socialInstagram, setSocialInstagram] = useState("");
+  const [socialFacebook, setSocialFacebook] = useState("");
+  const [socialLinkedin, setSocialLinkedin] = useState("");
+  const [socialOther, setSocialOther] = useState("");
+
+  const showSiteUpload = selectedIds.includes("site-internet");
+  const showSocialLinks = selectedIds.includes("gestion-comm");
+  const showBrandingUpload = selectedIds.includes("branding");
+  const showContentUpload = selectedIds.includes("contenus");
+  const showAuditUrl = selectedIds.includes("audit");
+
+  function handleFileError(message: string) {
+    setStatus("error");
+    setErrorMessage(message);
+  }
 
   async function handleSubmit(e: FormEvent) {
     e.preventDefault();
@@ -35,17 +157,34 @@ export function ContactSection() {
     setErrorMessage("");
 
     try {
+      const body = new FormData();
+      body.set("name", name);
+      body.set("email", email);
+      body.set("phone", phone);
+      body.set("message", message);
+      body.set("company", company);
+      selectedIds.forEach((id) => body.append("serviceIds", id));
+      if (showAuditUrl && auditUrl.trim()) body.set("auditUrl", auditUrl);
+      if (showSocialLinks) {
+        if (socialWebsite.trim()) body.set("socialWebsite", socialWebsite);
+        if (socialInstagram.trim()) body.set("socialInstagram", socialInstagram);
+        if (socialFacebook.trim()) body.set("socialFacebook", socialFacebook);
+        if (socialLinkedin.trim()) body.set("socialLinkedin", socialLinkedin);
+        if (socialOther.trim()) body.set("socialOther", socialOther);
+      }
+      if (showSiteUpload && sitePresentationFile) {
+        body.set("sitePresentationFile", sitePresentationFile);
+      }
+      if (showBrandingUpload && brandingFile) {
+        body.set("brandingFile", brandingFile);
+      }
+      if (showContentUpload && contentSamplesFile) {
+        body.set("contentSamplesFile", contentSamplesFile);
+      }
+
       const res = await fetch("/api/contact", {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          name,
-          email,
-          phone,
-          message,
-          serviceIds: selectedIds,
-          company,
-        }),
+        body,
       });
 
       if (!res.ok) {
@@ -174,6 +313,148 @@ export function ContactSection() {
                 ))}
               </div>
             </div>
+
+            {(showSiteUpload ||
+              showSocialLinks ||
+              showBrandingUpload ||
+              showContentUpload ||
+              showAuditUrl) && (
+              <div className="mt-6 grid gap-5 rounded-xl border border-border bg-bg/50 p-4 sm:grid-cols-2 sm:p-5">
+                {showSiteUpload && (
+                  <div className="sm:col-span-2">
+                    <FileField
+                      id="sitePresentationFile"
+                      label="Présentation de votre entreprise (PDF)"
+                      hint="Un PDF qui présente votre activité nous aide à cadrer votre site plus vite."
+                      accept="application/pdf"
+                      allowedTypes={PDF_TYPES}
+                      file={sitePresentationFile}
+                      onChange={setSitePresentationFile}
+                      onError={handleFileError}
+                    />
+                  </div>
+                )}
+
+                {showAuditUrl && (
+                  <div className="flex flex-col gap-1.5 sm:col-span-2">
+                    <label htmlFor="auditUrl" className="text-sm font-medium text-fg">
+                      Site web à auditer <span className="text-fg-muted">(facultatif)</span>
+                    </label>
+                    <input
+                      id="auditUrl"
+                      value={auditUrl}
+                      onChange={(e) => setAuditUrl(e.target.value)}
+                      type="url"
+                      className="rounded-lg border border-border bg-bg px-3.5 py-2.5 text-sm text-fg placeholder:text-fg-muted/70 focus:border-navy focus:outline-none focus:ring-2 focus:ring-navy/30 dark:focus:border-gold dark:focus:ring-gold/30"
+                      placeholder="https://votre-site.com"
+                    />
+                  </div>
+                )}
+
+                {showBrandingUpload && (
+                  <div className="sm:col-span-2">
+                    <FileField
+                      id="brandingFile"
+                      label="Éléments de marque existants"
+                      hint="Logo, charte graphique ou tout document qui donne une idée de votre identité actuelle."
+                      accept="application/pdf,image/png,image/jpeg,image/webp,.doc,.docx,.zip"
+                      allowedTypes={DOCUMENT_TYPES}
+                      file={brandingFile}
+                      onChange={setBrandingFile}
+                      onError={handleFileError}
+                    />
+                  </div>
+                )}
+
+                {showContentUpload && (
+                  <div className="sm:col-span-2">
+                    <FileField
+                      id="contentSamplesFile"
+                      label="Exemples de contenus existants"
+                      hint="Articles, visuels ou charte éditoriale déjà en place, si vous en avez."
+                      accept="application/pdf,image/png,image/jpeg,image/webp,.doc,.docx,.zip"
+                      allowedTypes={DOCUMENT_TYPES}
+                      file={contentSamplesFile}
+                      onChange={setContentSamplesFile}
+                      onError={handleFileError}
+                    />
+                  </div>
+                )}
+
+                {showSocialLinks && (
+                  <>
+                    <p className="text-sm font-medium text-fg sm:col-span-2">
+                      Vos réseaux <span className="text-fg-muted">(facultatif)</span>
+                    </p>
+                    <div className="flex flex-col gap-1.5">
+                      <label htmlFor="socialWebsite" className="text-xs font-medium text-fg-muted">
+                        Site web actuel
+                      </label>
+                      <input
+                        id="socialWebsite"
+                        value={socialWebsite}
+                        onChange={(e) => setSocialWebsite(e.target.value)}
+                        type="url"
+                        className="rounded-lg border border-border bg-bg px-3.5 py-2.5 text-sm text-fg placeholder:text-fg-muted/70 focus:border-navy focus:outline-none focus:ring-2 focus:ring-navy/30 dark:focus:border-gold dark:focus:ring-gold/30"
+                        placeholder="https://votre-site.com"
+                      />
+                    </div>
+                    <div className="flex flex-col gap-1.5">
+                      <label htmlFor="socialInstagram" className="text-xs font-medium text-fg-muted">
+                        Instagram
+                      </label>
+                      <input
+                        id="socialInstagram"
+                        value={socialInstagram}
+                        onChange={(e) => setSocialInstagram(e.target.value)}
+                        type="text"
+                        className="rounded-lg border border-border bg-bg px-3.5 py-2.5 text-sm text-fg placeholder:text-fg-muted/70 focus:border-navy focus:outline-none focus:ring-2 focus:ring-navy/30 dark:focus:border-gold dark:focus:ring-gold/30"
+                        placeholder="@votre_compte"
+                      />
+                    </div>
+                    <div className="flex flex-col gap-1.5">
+                      <label htmlFor="socialFacebook" className="text-xs font-medium text-fg-muted">
+                        Facebook
+                      </label>
+                      <input
+                        id="socialFacebook"
+                        value={socialFacebook}
+                        onChange={(e) => setSocialFacebook(e.target.value)}
+                        type="text"
+                        className="rounded-lg border border-border bg-bg px-3.5 py-2.5 text-sm text-fg placeholder:text-fg-muted/70 focus:border-navy focus:outline-none focus:ring-2 focus:ring-navy/30 dark:focus:border-gold dark:focus:ring-gold/30"
+                        placeholder="facebook.com/votre-page"
+                      />
+                    </div>
+                    <div className="flex flex-col gap-1.5">
+                      <label htmlFor="socialLinkedin" className="text-xs font-medium text-fg-muted">
+                        LinkedIn
+                      </label>
+                      <input
+                        id="socialLinkedin"
+                        value={socialLinkedin}
+                        onChange={(e) => setSocialLinkedin(e.target.value)}
+                        type="text"
+                        className="rounded-lg border border-border bg-bg px-3.5 py-2.5 text-sm text-fg placeholder:text-fg-muted/70 focus:border-navy focus:outline-none focus:ring-2 focus:ring-navy/30 dark:focus:border-gold dark:focus:ring-gold/30"
+                        placeholder="linkedin.com/company/..."
+                      />
+                    </div>
+                    <div className="flex flex-col gap-1.5 sm:col-span-2">
+                      <label htmlFor="socialOther" className="text-xs font-medium text-fg-muted">
+                        Autre lien
+                      </label>
+                      <input
+                        id="socialOther"
+                        value={socialOther}
+                        onChange={(e) => setSocialOther(e.target.value)}
+                        type="text"
+                        className="rounded-lg border border-border bg-bg px-3.5 py-2.5 text-sm text-fg placeholder:text-fg-muted/70 focus:border-navy focus:outline-none focus:ring-2 focus:ring-navy/30 dark:focus:border-gold dark:focus:ring-gold/30"
+                        placeholder="TikTok, X, YouTube..."
+                      />
+                    </div>
+                  </>
+                )}
+              </div>
+            )}
 
             <input
               type="text"

@@ -134,18 +134,36 @@ export function visitorEmailText({
   return lines.join("\n");
 }
 
+type SocialLinks = Partial<
+  Record<"website" | "instagram" | "facebook" | "linkedin" | "other", string>
+>;
+
+const SOCIAL_LABELS: Record<keyof SocialLinks, string> = {
+  website: "Site web",
+  instagram: "Instagram",
+  facebook: "Facebook",
+  linkedin: "LinkedIn",
+  other: "Autre lien",
+};
+
 export function ownerNotificationHtml({
   name,
   email,
   phone,
   message,
   services,
+  auditUrl,
+  socialLinks,
+  attachmentNames,
 }: {
   name: string;
   email: string;
   phone?: string;
   message?: string;
   services: Service[];
+  auditUrl?: string;
+  socialLinks?: SocialLinks;
+  attachmentNames?: string[];
 }) {
   const rows = [
     `<tr><td style="padding:4px 0;color:${TEXT_MUTED};font-size:13px;width:110px;">Nom</td><td style="padding:4px 0;color:#0b1d33;font-size:13px;">${escapeHtml(name)}</td></tr>`,
@@ -158,16 +176,39 @@ export function ownerNotificationHtml({
         ? services.map((s) => s.name).join(", ")
         : "Aucun service précisé"
     }</td></tr>`,
+    auditUrl
+      ? `<tr><td style="padding:4px 0;color:${TEXT_MUTED};font-size:13px;">Site à auditer</td><td style="padding:4px 0;color:#0b1d33;font-size:13px;">${escapeHtml(auditUrl)}</td></tr>`
+      : "",
   ].join("");
+
+  const socialEntries = socialLinks
+    ? (Object.entries(socialLinks).filter(([, v]) => v) as [keyof SocialLinks, string][])
+    : [];
 
   const body = `
     <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="margin-bottom:16px;">
       ${rows}
     </table>
     ${
+      socialEntries.length > 0
+        ? `<p style="margin:0 0 4px;color:${TEXT_MUTED};font-size:13px;">Réseaux</p>
+           <p style="margin:0 0 16px;color:#0b1d33;font-size:13px;line-height:1.8;">${socialEntries
+             .map(([key, value]) => `${SOCIAL_LABELS[key]} : ${escapeHtml(value)}`)
+             .join("<br />")}</p>`
+        : ""
+    }
+    ${
       message
         ? `<p style="margin:0 0 4px;color:${TEXT_MUTED};font-size:13px;">Message</p>
-           <p style="margin:0;padding:14px;background-color:#f7f8fa;border-radius:10px;color:#0b1d33;font-size:13px;line-height:1.6;">${escapeHtml(message)}</p>`
+           <p style="margin:0 0 16px;padding:14px;background-color:#f7f8fa;border-radius:10px;color:#0b1d33;font-size:13px;line-height:1.6;">${escapeHtml(message)}</p>`
+        : ""
+    }
+    ${
+      attachmentNames && attachmentNames.length > 0
+        ? `<p style="margin:0 0 4px;color:${TEXT_MUTED};font-size:13px;">Pièces jointes</p>
+           <p style="margin:0;color:#0b1d33;font-size:13px;line-height:1.8;">${attachmentNames
+             .map((n) => escapeHtml(n))
+             .join("<br />")}</p>`
         : ""
     }
   `;
@@ -181,13 +222,23 @@ export function ownerNotificationText({
   phone,
   message,
   services,
+  auditUrl,
+  socialLinks,
+  attachmentNames,
 }: {
   name: string;
   email: string;
   phone?: string;
   message?: string;
   services: Service[];
+  auditUrl?: string;
+  socialLinks?: SocialLinks;
+  attachmentNames?: string[];
 }) {
+  const socialEntries = socialLinks
+    ? (Object.entries(socialLinks).filter(([, v]) => v) as [keyof SocialLinks, string][])
+    : [];
+
   return [
     `Nom : ${name}`,
     `Email : ${email}`,
@@ -195,8 +246,15 @@ export function ownerNotificationText({
     `Services : ${
       services.length > 0 ? services.map((s) => s.name).join(", ") : "Aucun service precise"
     }`,
+    auditUrl ? `Site a auditer : ${auditUrl}` : null,
     "",
+    socialEntries.length > 0
+      ? `Reseaux :\n${socialEntries.map(([key, value]) => `- ${SOCIAL_LABELS[key]} : ${value}`).join("\n")}`
+      : null,
     message ? `Message :\n${message}` : "(aucun message complementaire)",
+    attachmentNames && attachmentNames.length > 0
+      ? `Pieces jointes :\n${attachmentNames.map((n) => `- ${n}`).join("\n")}`
+      : null,
   ]
     .filter((l) => l !== null)
     .join("\n");
