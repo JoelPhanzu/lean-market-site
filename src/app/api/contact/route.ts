@@ -1,16 +1,50 @@
 import { NextRequest, NextResponse } from "next/server";
 import { Resend } from "resend";
-import { getServiceById } from "@/lib/services";
-import { CONTACT_EMAIL } from "@/lib/contact";
+import { getServiceById, getServiceByIdLocalized } from "@/lib/services";
+import { CONTACT_EMAIL, CONTACT_EMAIL_CC } from "@/lib/contact";
 import {
   visitorEmailHtml,
   visitorEmailText,
+  visitorEmailSubject,
   ownerNotificationHtml,
   ownerNotificationText,
 } from "@/lib/emailTemplates";
+import type { Locale } from "@/components/LanguageContext";
 
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const FROM_ADDRESS = "Lean Market <contact@mail.lean-market.com>";
+
+const ERRORS: Record<
+  Locale,
+  {
+    tooLarge: string;
+    invalidRequest: string;
+    invalidNameEmail: string;
+    fileType: (name: string) => string;
+    fileSize: (name: string) => string;
+    notConfigured: string;
+    sendFailed: string;
+  }
+> = {
+  fr: {
+    tooLarge: "Les fichiers joints dépassent la taille autorisée (20 Mo au total).",
+    invalidRequest: "Requête invalide.",
+    invalidNameEmail: "Merci de renseigner un nom et un email valides.",
+    fileType: (name) => `Le format du fichier "${name}" n'est pas accepté.`,
+    fileSize: (name) => `Le fichier "${name}" dépasse 8 Mo.`,
+    notConfigured: "L'envoi d'email n'est pas encore configuré. Merci de nous écrire directement.",
+    sendFailed: "L'envoi de l'email a échoué. Merci de réessayer dans un instant.",
+  },
+  en: {
+    tooLarge: "The attached files exceed the allowed size (20 MB total).",
+    invalidRequest: "Invalid request.",
+    invalidNameEmail: "Please provide a valid name and email.",
+    fileType: (name) => `The format of "${name}" is not accepted.`,
+    fileSize: (name) => `"${name}" exceeds the 8 MB limit.`,
+    notConfigured: "Email sending isn't configured yet. Please write to us directly.",
+    sendFailed: "Sending the email failed. Please try again in a moment.",
+  },
+};
 
 const MAX_FILE_BYTES = 8 * 1024 * 1024; // 8MB per file
 const MAX_TOTAL_BYTES = 20 * 1024 * 1024; // 20MB per submission
@@ -38,18 +72,19 @@ function isValidUpload(value: FormDataEntryValue | null): value is File {
 export async function POST(req: NextRequest) {
   const contentLength = Number(req.headers.get("content-length") ?? 0);
   if (contentLength > MAX_TOTAL_BYTES) {
-    return NextResponse.json(
-      { error: "Les fichiers joints dépassent la taille autorisée (20 Mo au total)." },
-      { status: 413 }
-    );
+    return NextResponse.json({ error: ERRORS.fr.tooLarge }, { status: 413 });
   }
 
   let formData: FormData;
   try {
     formData = await req.formData();
   } catch {
-    return NextResponse.json({ error: "Requête invalide." }, { status: 400 });
+    return NextResponse.json({ error: ERRORS.fr.invalidRequest }, { status: 400 });
   }
+
+  const localeField = formData.get("locale");
+  const locale: Locale = localeField === "en" ? "en" : "fr";
+  const errors = ERRORS[locale];
 
   const name = formData.get("name");
   const email = formData.get("email");
@@ -77,10 +112,7 @@ export async function POST(req: NextRequest) {
     !email.trim() ||
     !EMAIL_RE.test(email.trim())
   ) {
-    return NextResponse.json(
-      { error: "Merci de renseigner un nom et un email valides." },
-      { status: 400 }
-    );
+    return NextResponse.json({ error: errors.invalidNameEmail }, { status: 400 });
   }
 
   const uploads = FILE_FIELDS.map((field) => formData.get(field)).filter(
@@ -90,39 +122,30 @@ export async function POST(req: NextRequest) {
   let totalBytes = 0;
   for (const file of uploads) {
     if (!ALLOWED_FILE_TYPES.has(file.type)) {
-      return NextResponse.json(
-        { error: `Le format du fichier "${file.name}" n'est pas accepté.` },
-        { status: 400 }
-      );
+      return NextResponse.json({ error: errors.fileType(file.name) }, { status: 400 });
     }
     if (file.size > MAX_FILE_BYTES) {
-      return NextResponse.json(
-        { error: `Le fichier "${file.name}" dépasse 8 Mo.` },
-        { status: 400 }
-      );
+      return NextResponse.json({ error: errors.fileSize(file.name) }, { status: 400 });
     }
     totalBytes += file.size;
   }
   if (totalBytes > MAX_TOTAL_BYTES) {
-    return NextResponse.json(
-      { error: "Les fichiers joints dépassent la taille autorisée (20 Mo au total)." },
-      { status: 413 }
-    );
+    return NextResponse.json({ error: errors.tooLarge }, { status: 413 });
   }
 
   const apiKey = process.env.RESEND_API_KEY;
   if (!apiKey) {
     console.error("RESEND_API_KEY is not set.");
-    return NextResponse.json(
-      { error: "L'envoi d'email n'est pas encore configuré. Merci de nous écrire directement." },
-      { status: 500 }
-    );
+    return NextResponse.json({ error: errors.notConfigured }, { status: 500 });
   }
 
   const resend = new Resend(apiKey);
 
   const services = serviceIds
     .map((id) => getServiceById(id))
+    .filter((s): s is NonNullable<typeof s> => Boolean(s));
+  const visitorServices = serviceIds
+    .map((id) => getServiceByIdLocalized(id, locale))
     .filter((s): s is NonNullable<typeof s> => Boolean(s));
 
   const trimmedName = name.trim();
@@ -149,14 +172,15 @@ export async function POST(req: NextRequest) {
       resend.emails.send({
         from: FROM_ADDRESS,
         to: trimmedEmail,
-        subject: "Votre demande chez Lean Market",
-        html: visitorEmailHtml({ name: trimmedName, services }),
-        text: visitorEmailText({ name: trimmedName, services }),
+        subject: visitorEmailSubject(locale),
+        html: visitorEmailHtml({ name: trimmedName, services: visitorServices, locale }),
+        text: visitorEmailText({ name: trimmedName, services: visitorServices, locale }),
         replyTo: CONTACT_EMAIL,
       }),
       resend.emails.send({
         from: FROM_ADDRESS,
         to: CONTACT_EMAIL,
+        cc: CONTACT_EMAIL_CC,
         subject: `Nouvelle demande via le site - ${trimmedName}`,
         html: ownerNotificationHtml({
           name: trimmedName,
@@ -184,10 +208,7 @@ export async function POST(req: NextRequest) {
     ]);
   } catch (err) {
     console.error("Resend send failed", err);
-    return NextResponse.json(
-      { error: "L'envoi de l'email a échoué. Merci de réessayer dans un instant." },
-      { status: 502 }
-    );
+    return NextResponse.json({ error: errors.sendFailed }, { status: 502 });
   }
 
   return NextResponse.json({ ok: true });

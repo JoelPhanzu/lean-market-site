@@ -1,3 +1,5 @@
+import type { Locale } from "@/components/LanguageContext";
+
 export type ActionType = "commander" | "demande" | "renseigner";
 
 export type Service = {
@@ -132,6 +134,129 @@ export const services: Service[] = [
   },
 ];
 
+export const servicesEn: Service[] = [
+  {
+    id: "site-internet",
+    flagship: true,
+    icon: "globe",
+    name: "Professional website",
+    tagline: "Your showcase, designed to convert",
+    description:
+      "Design and launch of a custom website, structured to showcase your business, reassure visitors, and generate contact requests.",
+    deliverables: [
+      "Site structure and copywriting tailored to your offer",
+      "Responsive design, consistent with your identity",
+      "Contact form and request tracking",
+    ],
+    action: { type: "commander", label: "Order your website" },
+    secondaryAction: { type: "demande", label: "Request a quote" },
+    upsells: ["gestion-comm", "ia"],
+  },
+  {
+    id: "gestion-comm",
+    flagship: true,
+    icon: "megaphone",
+    name: "Communication management",
+    tagline: "Your communication handled end to end",
+    description:
+      "Ongoing management of your communication: editorial direction, content, distribution, and performance tracking, so you stay visible without spending your days on it.",
+    deliverables: [
+      "Monthly editorial calendar",
+      "Content production and publishing",
+      "Performance tracking and adjustments",
+    ],
+    action: { type: "commander", label: "Hand us your communication" },
+    secondaryAction: { type: "demande", label: "Request a quote" },
+    upsells: ["contenus", "branding"],
+  },
+  {
+    id: "audit",
+    icon: "magnifying-glass",
+    name: "Digital presence audit",
+    tagline: "A clear assessment before any decision",
+    description:
+      "Analysis of your online presence and direct competitors, to identify what's working, what's holding you back, and the priorities to address.",
+    deliverables: [
+      "Competitive benchmark",
+      "Digital performance analysis",
+      "Prioritized roadmap",
+    ],
+    action: { type: "demande", label: "Submit a request" },
+    upsells: ["gestion-comm", "strategie"],
+  },
+  {
+    id: "branding",
+    icon: "fingerprint",
+    name: "Personal brand development",
+    tagline: "A recognizable image, consistent everywhere",
+    description:
+      "Building or clarifying your personal brand: positioning, tone, and a light visual identity, so you're recognizable across every channel.",
+    deliverables: [
+      "Positioning and key messages",
+      "Editorial tone of voice",
+      "Visual recommendations",
+    ],
+    action: { type: "demande", label: "Submit a request" },
+    upsells: ["contenus", "site-internet"],
+  },
+  {
+    id: "ia",
+    icon: "sparkle",
+    name: "AI solution integration",
+    tagline: "Artificial intelligence put to work for your business",
+    description:
+      "Selection and setup of AI tools suited to your needs: customer support, content production, automation of repetitive tasks.",
+    deliverables: [
+      "Needs assessment",
+      "Tool selection and configuration",
+      "Hands-on training for your team",
+    ],
+    action: { type: "renseigner", label: "Learn more" },
+    upsells: ["site-internet", "strategie"],
+  },
+  {
+    id: "contenus",
+    icon: "notepad",
+    name: "Digital content production",
+    tagline: "Content ready to publish, with no effort on your part",
+    description:
+      "Writing, visuals, and short-form content produced to your editorial line, delivered ready to publish on your channels.",
+    deliverables: [
+      "Written articles and posts",
+      "Visuals adapted to each channel",
+      "Publishing calendar",
+    ],
+    action: { type: "demande", label: "Submit a request" },
+    upsells: ["gestion-comm", "branding"],
+  },
+  {
+    id: "strategie",
+    icon: "compass",
+    name: "Strategic advisory",
+    tagline: "For ambitious projects that need to move fast and right",
+    description:
+      "Tailored strategic advice for your projects: scoping, trade-offs, structuring, including team training on digital tools if needed.",
+    deliverables: [
+      "Strategic project scoping",
+      "Decision-making recommendations",
+      "Training for relevant teams",
+    ],
+    action: { type: "renseigner", label: "Learn more" },
+    upsells: ["audit", "ia"],
+  },
+];
+
 export function getServiceById(id: string): Service | undefined {
   return services.find((s) => s.id === id);
+}
+
+export function getServicesByLocale(locale: Locale): Service[] {
+  return locale === "en" ? servicesEn : services;
+}
+
+export function getServiceByIdLocalized(
+  id: string,
+  locale: Locale
+): Service | undefined {
+  return getServicesByLocale(locale).find((s) => s.id === id);
 }

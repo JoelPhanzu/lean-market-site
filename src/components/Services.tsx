@@ -1,7 +1,14 @@
-import { services } from "@/lib/services";
+"use client";
+
+import { getServicesByLocale } from "@/lib/services";
 import { ServiceCard } from "./ServiceCard";
+import { useLanguage } from "./LanguageContext";
+import { content } from "@/lib/content";
 
 export function Services() {
+  const { locale } = useLanguage();
+  const t = content[locale].services;
+  const services = getServicesByLocale(locale);
   const flagship = services.filter((s) => s.flagship);
   const rest = services.filter((s) => !s.flagship);
 
@@ -10,15 +17,13 @@ export function Services() {
       <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
         <div className="max-w-2xl">
           <p className="text-xs font-medium uppercase tracking-[0.16em] text-navy dark:text-gold">
-            Nos services
+            {t.eyebrow}
           </p>
           <h2 className="mt-3 font-display text-3xl font-semibold tracking-[-0.02em] text-fg sm:text-4xl">
-            Chaque offre, avec ses livrables et son prochain pas
+            {t.title}
           </h2>
           <p className="mt-4 text-base leading-relaxed text-fg-muted">
-            Choisissez une offre, consultez le détail et ajoutez les services
-            complémentaires qui vous intéressent avant de nous transmettre
-            votre demande.
+            {t.paragraph}
           </p>
         </div>
 

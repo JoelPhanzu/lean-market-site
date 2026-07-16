@@ -3,18 +3,20 @@
 import { WhatsappLogo } from "@phosphor-icons/react/dist/ssr";
 import { motion, useReducedMotion } from "motion/react";
 import { whatsappLink } from "@/lib/contact";
+import { useLanguage } from "./LanguageContext";
+import { content } from "@/lib/content";
 
 export function WhatsAppButton() {
   const reduce = useReducedMotion();
+  const { locale } = useLanguage();
+  const t = content[locale].whatsapp;
 
   return (
     <motion.a
-      href={whatsappLink(
-        "Bonjour Lean Market, je souhaite en savoir plus sur vos services."
-      )}
+      href={whatsappLink(t.prefillMessage)}
       target="_blank"
       rel="noopener noreferrer"
-      aria-label="Écrire à Lean Market sur WhatsApp"
+      aria-label={t.ariaLabel}
       initial={reduce ? false : { opacity: 0, y: 12 }}
       animate={{ opacity: 1, y: 0 }}
       transition={{ duration: 0.5, delay: 0.6, ease: [0.16, 1, 0.3, 1] }}

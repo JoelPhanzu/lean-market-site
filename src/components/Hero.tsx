@@ -3,9 +3,13 @@
 import Image from "next/image";
 import { motion, useReducedMotion } from "motion/react";
 import { CTAButton } from "./CTAButton";
+import { useLanguage } from "./LanguageContext";
+import { content } from "@/lib/content";
 
 export function Hero() {
   const reduce = useReducedMotion();
+  const { locale } = useLanguage();
+  const t = content[locale].hero;
 
   return (
     <section className="relative overflow-hidden bg-bg pt-14 pb-16 sm:pt-20 sm:pb-24 lg:pt-24 lg:pb-28">
@@ -16,23 +20,22 @@ export function Hero() {
           transition={{ duration: 0.7, ease: [0.16, 1, 0.3, 1] }}
         >
           <p className="text-xs font-medium uppercase tracking-[0.16em] text-navy dark:text-gold">
-            Agence de transformation numérique
+            {t.eyebrow}
           </p>
           <h1 className="mt-4 font-display text-4xl font-semibold leading-[1.08] tracking-[-0.03em] text-fg sm:text-5xl lg:text-[3.4rem]">
-            Votre visibilité numérique,{" "}
-            <span className="text-navy dark:text-gold">construite par des experts.</span>
+            {t.titleStart}{" "}
+            <span className="text-navy dark:text-gold">{t.titleHighlight}</span>
           </h1>
           <p className="mt-5 max-w-[46ch] text-base leading-relaxed text-fg-muted sm:text-lg">
-            Lean Market conçoit votre site, gère votre communication et
-            renforce votre image de marque professionnelle.
+            {t.paragraph}
           </p>
 
           <div className="mt-8 flex flex-col gap-3 sm:flex-row">
             <CTAButton serviceId="site-internet" variant="primary" size="lg">
-              Commander votre site internet
+              {t.ctaPrimary}
             </CTAButton>
             <CTAButton serviceId="gestion-comm" variant="primary-alt" size="lg">
-              Nous gérons votre comm
+              {t.ctaSecondary}
             </CTAButton>
           </div>
         </motion.div>
@@ -46,7 +49,7 @@ export function Hero() {
           <div className="relative aspect-[4/5] w-full overflow-hidden rounded-2xl border border-border sm:aspect-[5/4] lg:aspect-[4/5]">
             <Image
               src="/photos/hero-expert-session.jpg"
-              alt="Membre de l'équipe Lean Market lors d'une session de formation"
+              alt={t.imageAlt}
               fill
               priority
               sizes="(min-width: 1024px) 40vw, 90vw"

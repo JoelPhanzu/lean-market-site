@@ -1,27 +1,17 @@
-import Image from "next/image";
+"use client";
 
-const columns = [
-  {
-    title: "Services",
-    links: [
-      { label: "Site internet", href: "#services" },
-      { label: "Gestion de communication", href: "#services" },
-      { label: "Audit numérique", href: "#services" },
-      { label: "Branding personnel", href: "#services" },
-    ],
-  },
-  {
-    title: "Agence",
-    links: [
-      { label: "Notre méthode", href: "#methode" },
-      { label: "Notre approche", href: "#approche" },
-      { label: "Questions fréquentes", href: "#faq" },
-      { label: "Nous contacter", href: "#contact" },
-    ],
-  },
-];
+import Image from "next/image";
+import { useLanguage } from "./LanguageContext";
+import { content } from "@/lib/content";
 
 export function Footer() {
+  const { locale } = useLanguage();
+  const t = content[locale].footer;
+  const columns = [
+    { title: t.servicesTitle, links: t.servicesLinks },
+    { title: t.agencyTitle, links: t.agencyLinks },
+  ];
+
   return (
     <footer className="border-t border-border bg-surface">
       <div className="mx-auto max-w-7xl px-4 py-14 sm:px-6 lg:px-8">
@@ -42,8 +32,7 @@ export function Footer() {
               className="hidden dark:block"
             />
             <p className="mt-4 max-w-xs text-sm leading-relaxed text-fg-muted">
-              Agence de transformation numérique et cabinet de conseil en
-              stratégie digitale.
+              {t.description}
             </p>
           </div>
 
@@ -67,7 +56,7 @@ export function Footer() {
         </div>
 
         <div className="mt-12 flex flex-col gap-3 border-t border-border pt-6 text-xs text-fg-muted sm:flex-row sm:items-center sm:justify-between">
-          <p>© {new Date().getFullYear()} Lean Market. Tous droits réservés.</p>
+          <p>© {new Date().getFullYear()} Lean Market. {t.rights}</p>
         </div>
       </div>
     </footer>

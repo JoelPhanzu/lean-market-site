@@ -8,11 +8,14 @@ import {
   CircleNotch,
   Paperclip,
 } from "@phosphor-icons/react/dist/ssr";
-import { services, getServiceById } from "@/lib/services";
+import { getServicesByLocale, getServiceByIdLocalized } from "@/lib/services";
 import { CONTACT_EMAIL, WHATSAPP_DISPLAY, whatsappLink } from "@/lib/contact";
 import { useSelection } from "./SelectionContext";
+import { useLanguage } from "./LanguageContext";
+import { content } from "@/lib/content";
 
 type Status = "idle" | "submitting" | "error" | "sent";
+type ContactContent = (typeof content)["fr"]["contact"];
 
 const MAX_FILE_BYTES = 8 * 1024 * 1024; // 8MB
 const PDF_TYPES = ["application/pdf"];
@@ -27,8 +30,8 @@ const DOCUMENT_TYPES = [
   "application/zip",
 ];
 
-function formatBytes(bytes: number) {
-  return `${(bytes / (1024 * 1024)).toFixed(1)} Mo`;
+function formatBytes(bytes: number, unit: string) {
+  return `${(bytes / (1024 * 1024)).toFixed(1)} ${unit}`;
 }
 
 function FileField({
@@ -40,6 +43,7 @@ function FileField({
   file,
   onChange,
   onError,
+  t,
 }: {
   id: string;
   label: string;
@@ -49,6 +53,7 @@ function FileField({
   file: File | null;
   onChange: (file: File | null) => void;
   onError: (message: string) => void;
+  t: ContactContent;
 }) {
   const inputRef = useRef<HTMLInputElement>(null);
 
@@ -59,12 +64,12 @@ function FileField({
       return;
     }
     if (!allowedTypes.includes(selected.type)) {
-      onError(`Le format de "${selected.name}" n'est pas accepté.`);
+      onError(t.fileFormatError(selected.name));
       e.target.value = "";
       return;
     }
     if (selected.size > MAX_FILE_BYTES) {
-      onError(`"${selected.name}" dépasse la taille maximale de 8 Mo.`);
+      onError(t.fileSizeError(selected.name));
       e.target.value = "";
       return;
     }
@@ -79,7 +84,7 @@ function FileField({
   return (
     <div className="flex flex-col gap-1.5">
       <label htmlFor={id} className="text-sm font-medium text-fg">
-        {label} <span className="text-fg-muted">(facultatif)</span>
+        {label} <span className="text-fg-muted">{t.optional}</span>
       </label>
       {file ? (
         <div className="flex items-center justify-between gap-3 rounded-lg border border-border bg-bg px-3.5 py-2.5 text-sm text-fg">
@@ -87,13 +92,13 @@ function FileField({
             <Paperclip size={16} className="shrink-0 text-fg-muted" />
             <span className="truncate">{file.name}</span>
             <span className="shrink-0 text-xs text-fg-muted">
-              {formatBytes(file.size)}
+              {formatBytes(file.size, t.bytesUnit)}
             </span>
           </span>
           <button
             type="button"
             onClick={handleRemove}
-            aria-label={`Retirer ${file.name}`}
+            aria-label={`${t.removeFile} ${file.name}`}
             className="shrink-0 text-fg-muted hover:text-fg"
           >
             <X size={14} weight="bold" />
@@ -116,6 +121,9 @@ function FileField({
 
 export function ContactSection() {
   const { selectedIds, toggleService } = useSelection();
+  const { locale } = useLanguage();
+  const t = content[locale].contact;
+  const services = getServicesByLocale(locale);
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
   const [phone, setPhone] = useState("");
@@ -149,7 +157,7 @@ export function ContactSection() {
     e.preventDefault();
     if (!name.trim() || !email.trim()) {
       setStatus("error");
-      setErrorMessage("Merci de renseigner votre nom et votre email.");
+      setErrorMessage(t.missingFields);
       return;
     }
 
@@ -163,6 +171,7 @@ export function ContactSection() {
       body.set("phone", phone);
       body.set("message", message);
       body.set("company", company);
+      body.set("locale", locale);
       selectedIds.forEach((id) => body.append("serviceIds", id));
       if (showAuditUrl && auditUrl.trim()) body.set("auditUrl", auditUrl);
       if (showSocialLinks) {
@@ -190,18 +199,14 @@ export function ContactSection() {
       if (!res.ok) {
         const data = (await res.json().catch(() => null)) as { error?: string } | null;
         setStatus("error");
-        setErrorMessage(
-          data?.error ?? "Une erreur est survenue. Merci de réessayer."
-        );
+        setErrorMessage(data?.error ?? t.genericError);
         return;
       }
 
       setStatus("sent");
     } catch {
       setStatus("error");
-      setErrorMessage(
-        "Impossible d'envoyer votre demande pour le moment. Vérifiez votre connexion et réessayez."
-      );
+      setErrorMessage(t.networkError);
     }
   }
 
@@ -209,10 +214,10 @@ export function ContactSection() {
     <section id="contact" className="bg-bg py-20 sm:py-28">
       <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
         <p className="text-xs font-medium uppercase tracking-[0.16em] text-navy dark:text-gold">
-          Nous contacter
+          {t.eyebrow}
         </p>
         <h2 className="mt-3 max-w-xl font-display text-3xl font-semibold tracking-[-0.02em] text-fg sm:text-4xl">
-          Discutons de votre projet
+          {t.title}
         </h2>
 
         <div className="mt-10 grid gap-8 lg:grid-cols-[1fr_0.75fr] lg:gap-12">
@@ -224,7 +229,7 @@ export function ContactSection() {
             <div className="grid gap-5 sm:grid-cols-2">
               <div className="flex flex-col gap-1.5">
                 <label htmlFor="name" className="text-sm font-medium text-fg">
-                  Nom complet
+                  {t.nameLabel}
                 </label>
                 <input
                   id="name"
@@ -233,18 +238,18 @@ export function ContactSection() {
                   type="text"
                   autoComplete="name"
                   className="rounded-lg border border-border bg-bg px-3.5 py-2.5 text-sm text-fg placeholder:text-fg-muted/70 focus:border-navy focus:outline-none focus:ring-2 focus:ring-navy/30 dark:focus:border-gold dark:focus:ring-gold/30"
-                  placeholder="Votre nom"
+                  placeholder={t.namePlaceholder}
                 />
                 {status === "error" && !name.trim() && (
                   <p className="text-xs text-rose-600 dark:text-rose-400">
-                    Ce champ est requis.
+                    {t.required}
                   </p>
                 )}
               </div>
 
               <div className="flex flex-col gap-1.5">
                 <label htmlFor="email" className="text-sm font-medium text-fg">
-                  Email
+                  {t.emailLabel}
                 </label>
                 <input
                   id="email"
@@ -253,18 +258,18 @@ export function ContactSection() {
                   type="email"
                   autoComplete="email"
                   className="rounded-lg border border-border bg-bg px-3.5 py-2.5 text-sm text-fg placeholder:text-fg-muted/70 focus:border-navy focus:outline-none focus:ring-2 focus:ring-navy/30 dark:focus:border-gold dark:focus:ring-gold/30"
-                  placeholder="vous@exemple.com"
+                  placeholder={t.emailPlaceholder}
                 />
                 {status === "error" && !email.trim() && (
                   <p className="text-xs text-rose-600 dark:text-rose-400">
-                    Ce champ est requis.
+                    {t.required}
                   </p>
                 )}
               </div>
 
               <div className="flex flex-col gap-1.5 sm:col-span-2">
                 <label htmlFor="phone" className="text-sm font-medium text-fg">
-                  Téléphone <span className="text-fg-muted">(facultatif)</span>
+                  {t.phoneLabel} <span className="text-fg-muted">{t.optional}</span>
                 </label>
                 <input
                   id="phone"
@@ -273,13 +278,13 @@ export function ContactSection() {
                   type="tel"
                   autoComplete="tel"
                   className="rounded-lg border border-border bg-bg px-3.5 py-2.5 text-sm text-fg placeholder:text-fg-muted/70 focus:border-navy focus:outline-none focus:ring-2 focus:ring-navy/30 dark:focus:border-gold dark:focus:ring-gold/30"
-                  placeholder="+33 6 00 00 00 00"
+                  placeholder={t.phonePlaceholder}
                 />
               </div>
 
               <div className="flex flex-col gap-1.5 sm:col-span-2">
                 <label htmlFor="message" className="text-sm font-medium text-fg">
-                  Votre message <span className="text-fg-muted">(facultatif)</span>
+                  {t.messageLabel} <span className="text-fg-muted">{t.optional}</span>
                 </label>
                 <textarea
                   id="message"
@@ -287,14 +292,14 @@ export function ContactSection() {
                   onChange={(e) => setMessage(e.target.value)}
                   rows={4}
                   className="resize-none rounded-lg border border-border bg-bg px-3.5 py-2.5 text-sm text-fg placeholder:text-fg-muted/70 focus:border-navy focus:outline-none focus:ring-2 focus:ring-navy/30 dark:focus:border-gold dark:focus:ring-gold/30"
-                  placeholder="Décrivez brièvement votre projet ou votre besoin."
+                  placeholder={t.messagePlaceholder}
                 />
               </div>
             </div>
 
             <div className="mt-6">
               <p className="text-sm font-medium text-fg">
-                Services qui vous intéressent
+                {t.servicesLabel}
               </p>
               <div className="mt-3 grid gap-2 sm:grid-cols-2">
                 {services.map((s) => (
@@ -324,13 +329,14 @@ export function ContactSection() {
                   <div className="sm:col-span-2">
                     <FileField
                       id="sitePresentationFile"
-                      label="Présentation de votre entreprise (PDF)"
-                      hint="Un PDF qui présente votre activité nous aide à cadrer votre site plus vite."
+                      label={t.sitePresentationLabel}
+                      hint={t.sitePresentationHint}
                       accept="application/pdf"
                       allowedTypes={PDF_TYPES}
                       file={sitePresentationFile}
                       onChange={setSitePresentationFile}
                       onError={handleFileError}
+                      t={t}
                     />
                   </div>
                 )}
@@ -338,7 +344,7 @@ export function ContactSection() {
                 {showAuditUrl && (
                   <div className="flex flex-col gap-1.5 sm:col-span-2">
                     <label htmlFor="auditUrl" className="text-sm font-medium text-fg">
-                      Site web à auditer <span className="text-fg-muted">(facultatif)</span>
+                      {t.auditUrlLabel} <span className="text-fg-muted">{t.optional}</span>
                     </label>
                     <input
                       id="auditUrl"
@@ -346,7 +352,7 @@ export function ContactSection() {
                       onChange={(e) => setAuditUrl(e.target.value)}
                       type="url"
                       className="rounded-lg border border-border bg-bg px-3.5 py-2.5 text-sm text-fg placeholder:text-fg-muted/70 focus:border-navy focus:outline-none focus:ring-2 focus:ring-navy/30 dark:focus:border-gold dark:focus:ring-gold/30"
-                      placeholder="https://votre-site.com"
+                      placeholder={t.auditUrlPlaceholder}
                     />
                   </div>
                 )}
@@ -355,13 +361,14 @@ export function ContactSection() {
                   <div className="sm:col-span-2">
                     <FileField
                       id="brandingFile"
-                      label="Éléments de marque existants"
-                      hint="Logo, charte graphique ou tout document qui donne une idée de votre identité actuelle."
+                      label={t.brandingLabel}
+                      hint={t.brandingHint}
                       accept="application/pdf,image/png,image/jpeg,image/webp,.doc,.docx,.zip"
                       allowedTypes={DOCUMENT_TYPES}
                       file={brandingFile}
                       onChange={setBrandingFile}
                       onError={handleFileError}
+                      t={t}
                     />
                   </div>
                 )}
@@ -370,13 +377,14 @@ export function ContactSection() {
                   <div className="sm:col-span-2">
                     <FileField
                       id="contentSamplesFile"
-                      label="Exemples de contenus existants"
-                      hint="Articles, visuels ou charte éditoriale déjà en place, si vous en avez."
+                      label={t.contentSamplesLabel}
+                      hint={t.contentSamplesHint}
                       accept="application/pdf,image/png,image/jpeg,image/webp,.doc,.docx,.zip"
                       allowedTypes={DOCUMENT_TYPES}
                       file={contentSamplesFile}
                       onChange={setContentSamplesFile}
                       onError={handleFileError}
+                      t={t}
                     />
                   </div>
                 )}
@@ -384,11 +392,11 @@ export function ContactSection() {
                 {showSocialLinks && (
                   <>
                     <p className="text-sm font-medium text-fg sm:col-span-2">
-                      Vos réseaux <span className="text-fg-muted">(facultatif)</span>
+                      {t.socialTitle} <span className="text-fg-muted">{t.optional}</span>
                     </p>
                     <div className="flex flex-col gap-1.5">
                       <label htmlFor="socialWebsite" className="text-xs font-medium text-fg-muted">
-                        Site web actuel
+                        {t.socialWebsiteLabel}
                       </label>
                       <input
                         id="socialWebsite"
@@ -396,12 +404,12 @@ export function ContactSection() {
                         onChange={(e) => setSocialWebsite(e.target.value)}
                         type="url"
                         className="rounded-lg border border-border bg-bg px-3.5 py-2.5 text-sm text-fg placeholder:text-fg-muted/70 focus:border-navy focus:outline-none focus:ring-2 focus:ring-navy/30 dark:focus:border-gold dark:focus:ring-gold/30"
-                        placeholder="https://votre-site.com"
+                        placeholder={t.socialWebsitePlaceholder}
                       />
                     </div>
                     <div className="flex flex-col gap-1.5">
                       <label htmlFor="socialInstagram" className="text-xs font-medium text-fg-muted">
-                        Instagram
+                        {t.socialInstagramLabel}
                       </label>
                       <input
                         id="socialInstagram"
@@ -409,12 +417,12 @@ export function ContactSection() {
                         onChange={(e) => setSocialInstagram(e.target.value)}
                         type="text"
                         className="rounded-lg border border-border bg-bg px-3.5 py-2.5 text-sm text-fg placeholder:text-fg-muted/70 focus:border-navy focus:outline-none focus:ring-2 focus:ring-navy/30 dark:focus:border-gold dark:focus:ring-gold/30"
-                        placeholder="@votre_compte"
+                        placeholder={t.socialInstagramPlaceholder}
                       />
                     </div>
                     <div className="flex flex-col gap-1.5">
                       <label htmlFor="socialFacebook" className="text-xs font-medium text-fg-muted">
-                        Facebook
+                        {t.socialFacebookLabel}
                       </label>
                       <input
                         id="socialFacebook"
@@ -422,12 +430,12 @@ export function ContactSection() {
                         onChange={(e) => setSocialFacebook(e.target.value)}
                         type="text"
                         className="rounded-lg border border-border bg-bg px-3.5 py-2.5 text-sm text-fg placeholder:text-fg-muted/70 focus:border-navy focus:outline-none focus:ring-2 focus:ring-navy/30 dark:focus:border-gold dark:focus:ring-gold/30"
-                        placeholder="facebook.com/votre-page"
+                        placeholder={t.socialFacebookPlaceholder}
                       />
                     </div>
                     <div className="flex flex-col gap-1.5">
                       <label htmlFor="socialLinkedin" className="text-xs font-medium text-fg-muted">
-                        LinkedIn
+                        {t.socialLinkedinLabel}
                       </label>
                       <input
                         id="socialLinkedin"
@@ -435,12 +443,12 @@ export function ContactSection() {
                         onChange={(e) => setSocialLinkedin(e.target.value)}
                         type="text"
                         className="rounded-lg border border-border bg-bg px-3.5 py-2.5 text-sm text-fg placeholder:text-fg-muted/70 focus:border-navy focus:outline-none focus:ring-2 focus:ring-navy/30 dark:focus:border-gold dark:focus:ring-gold/30"
-                        placeholder="linkedin.com/company/..."
+                        placeholder={t.socialLinkedinPlaceholder}
                       />
                     </div>
                     <div className="flex flex-col gap-1.5 sm:col-span-2">
                       <label htmlFor="socialOther" className="text-xs font-medium text-fg-muted">
-                        Autre lien
+                        {t.socialOtherLabel}
                       </label>
                       <input
                         id="socialOther"
@@ -448,7 +456,7 @@ export function ContactSection() {
                         onChange={(e) => setSocialOther(e.target.value)}
                         type="text"
                         className="rounded-lg border border-border bg-bg px-3.5 py-2.5 text-sm text-fg placeholder:text-fg-muted/70 focus:border-navy focus:outline-none focus:ring-2 focus:ring-navy/30 dark:focus:border-gold dark:focus:ring-gold/30"
-                        placeholder="TikTok, X, YouTube..."
+                        placeholder={t.socialOtherPlaceholder}
                       />
                     </div>
                   </>
@@ -475,14 +483,12 @@ export function ContactSection() {
               {status === "submitting" && (
                 <CircleNotch size={16} weight="bold" className="animate-spin" />
               )}
-              {status === "submitting" ? "Envoi en cours" : "Envoyer ma demande"}
+              {status === "submitting" ? t.submitting : t.submit}
             </button>
 
             {status === "sent" && (
               <p className="mt-4 text-sm text-fg-muted">
-                Votre demande a bien été envoyée. Vous allez recevoir un email
-                avec le détail des services sélectionnés et nos coordonnées
-                pour convenir d&apos;un échange téléphonique.
+                {t.sentMessage}
               </p>
             )}
             {status === "error" && (
@@ -494,16 +500,16 @@ export function ContactSection() {
 
           <div className="flex flex-col gap-6">
             <div className="rounded-2xl border border-border bg-surface p-6">
-              <p className="text-sm font-medium text-fg">Votre sélection</p>
+              <p className="text-sm font-medium text-fg">{t.selectionTitle}</p>
               {selectedIds.length === 0 ? (
                 <p className="mt-2 text-sm leading-relaxed text-fg-muted">
-                  Aucun service sélectionné pour l&apos;instant. Parcourez
-                  notre <a href="#services" className="text-navy underline underline-offset-2 dark:text-gold">catalogue de services</a> pour en ajouter.
+                  {t.noSelection}{" "}
+                  <a href="#services" className="text-navy underline underline-offset-2 dark:text-gold">{t.noSelectionLink}</a> {t.noSelectionEnd}
                 </p>
               ) : (
                 <div className="mt-3 flex flex-wrap gap-2">
                   {selectedIds.map((id) => {
-                    const s = getServiceById(id);
+                    const s = getServiceByIdLocalized(id, locale);
                     if (!s) return null;
                     return (
                       <span
@@ -514,7 +520,7 @@ export function ContactSection() {
                         <button
                           type="button"
                           onClick={() => toggleService(id)}
-                          aria-label={`Retirer ${s.name}`}
+                          aria-label={`${t.removeService} ${s.name}`}
                           className="text-fg-muted hover:text-fg"
                         >
                           <X size={12} weight="bold" />
@@ -527,7 +533,7 @@ export function ContactSection() {
             </div>
 
             <div className="rounded-2xl bg-navy-deep p-6 text-white">
-              <p className="text-sm font-medium">Nous joindre directement</p>
+              <p className="text-sm font-medium">{t.reachDirectly}</p>
               <div className="mt-4 flex flex-col gap-3 text-sm text-white/80">
                 <a
                   href={`mailto:${CONTACT_EMAIL}`}
@@ -537,9 +543,7 @@ export function ContactSection() {
                   {CONTACT_EMAIL}
                 </a>
                 <a
-                  href={whatsappLink(
-                    "Bonjour Lean Market, je souhaite en savoir plus sur vos services."
-                  )}
+                  href={whatsappLink(content[locale].whatsapp.prefillMessage)}
                   target="_blank"
                   rel="noopener noreferrer"
                   className="flex items-center gap-2.5 hover:text-white"
@@ -549,7 +553,7 @@ export function ContactSection() {
                 </a>
               </div>
               <p className="mt-4 text-xs leading-relaxed text-white/60">
-                Nous répondons personnellement à chaque demande.
+                {t.personalReply}
               </p>
             </div>
           </div>

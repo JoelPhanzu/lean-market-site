@@ -2,11 +2,13 @@
 
 import { Check, Plus } from "@phosphor-icons/react/dist/ssr";
 import { useSelection } from "./SelectionContext";
-import { getServiceById } from "@/lib/services";
+import { getServiceByIdLocalized } from "@/lib/services";
+import { useLanguage } from "./LanguageContext";
 
 export function UpsellChip({ serviceId }: { serviceId: string }) {
   const { isSelected, toggleService } = useSelection();
-  const service = getServiceById(serviceId);
+  const { locale } = useLanguage();
+  const service = getServiceByIdLocalized(serviceId, locale);
   if (!service) return null;
   const active = isSelected(serviceId);
 

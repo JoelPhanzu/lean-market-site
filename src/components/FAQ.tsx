@@ -2,42 +2,23 @@
 
 import { useState } from "react";
 import { CaretDown } from "@phosphor-icons/react/dist/ssr";
-
-const faqs = [
-  {
-    q: "Combien de temps faut-il pour obtenir mon site internet ?",
-    a: "Comptez généralement deux à quatre semaines entre le premier échange et la mise en ligne, selon la complexité du contenu et la rapidité des retours de votre part.",
-  },
-  {
-    q: "Puis-je vous confier uniquement ma communication, sans refaire mon site ?",
-    a: "Oui. La gestion de communication est une offre indépendante, elle ne nécessite pas de passer par la création d'un nouveau site.",
-  },
-  {
-    q: "Travaillez-vous avec des indépendants et des auteurs, ou uniquement des entreprises ?",
-    a: "Les deux. Nous accompagnons aussi bien des entrepreneurs et auteurs individuels que des PME et organisations.",
-  },
-  {
-    q: "Comment se déroule le paiement ?",
-    a: "Un devis détaillé vous est transmis avant tout démarrage. Le paiement s'effectue généralement en deux temps : un acompte au lancement, le solde à la livraison.",
-  },
-  {
-    q: "Que se passe-t-il après la livraison de mon site ?",
-    a: "Nous vous transmettons les accès et une prise en main. Un suivi ou une gestion continue peuvent être mis en place si vous le souhaitez, via l'offre de gestion de communication.",
-  },
-];
+import { useLanguage } from "./LanguageContext";
+import { content } from "@/lib/content";
 
 export function FAQ() {
   const [openIndex, setOpenIndex] = useState<number | null>(0);
+  const { locale } = useLanguage();
+  const t = content[locale].faq;
 
   return (
     <section id="faq" className="bg-surface py-20 sm:py-28">
       <div className="mx-auto max-w-3xl px-4 sm:px-6 lg:px-8">
         <h2 className="font-display text-3xl font-semibold tracking-[-0.02em] text-fg sm:text-4xl">
-          Questions fréquentes
+          {t.title}
         </h2>
 
         <div className="mt-10 divide-y divide-border border-t border-border">
-          {faqs.map((item, i) => {
+          {t.items.map((item, i) => {
             const open = openIndex === i;
             return (
               <div key={item.q}>

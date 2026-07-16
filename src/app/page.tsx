@@ -1,4 +1,6 @@
 import { SelectionProvider } from "@/components/SelectionContext";
+import { ThemeProvider } from "@/components/ThemeContext";
+import { LanguageProvider } from "@/components/LanguageContext";
 import { Nav } from "@/components/Nav";
 import { Hero } from "@/components/Hero";
 import { ValueStrip } from "@/components/ValueStrip";
@@ -12,21 +14,25 @@ import { WhatsAppButton } from "@/components/WhatsAppButton";
 
 export default function Home() {
   return (
-    <SelectionProvider>
-      <div id="top" />
-      <div id="scroll-sentinel" className="h-px w-full" aria-hidden />
-      <Nav />
-      <main>
-        <Hero />
-        <ValueStrip />
-        <Services />
-        <Process />
-        <Approach />
-        <FAQ />
-        <ContactSection />
-      </main>
-      <Footer />
-      <WhatsAppButton />
-    </SelectionProvider>
+    <ThemeProvider>
+      <LanguageProvider>
+        <SelectionProvider>
+          <div id="top" />
+          <div id="scroll-sentinel" className="h-px w-full" aria-hidden />
+          <Nav />
+          <main>
+            <Hero />
+            <ValueStrip />
+            <Services />
+            <Process />
+            <Approach />
+            <FAQ />
+            <ContactSection />
+          </main>
+          <Footer />
+          <WhatsAppButton />
+        </SelectionProvider>
+      </LanguageProvider>
+    </ThemeProvider>
   );
 }

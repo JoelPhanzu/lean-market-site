@@ -6,11 +6,15 @@ import type { Service } from "@/lib/services";
 import { iconMap } from "@/lib/iconMap";
 import { CTAButton } from "./CTAButton";
 import { UpsellChip } from "./UpsellChip";
+import { useLanguage } from "./LanguageContext";
+import { content } from "@/lib/content";
 
 export function ServiceCard({ service }: { service: Service }) {
   const [open, setOpen] = useState(false);
   const panelId = useId();
   const Icon = iconMap[service.icon];
+  const { locale } = useLanguage();
+  const t = content[locale].services;
 
   return (
     <div
@@ -26,7 +30,7 @@ export function ServiceCard({ service }: { service: Service }) {
         </div>
         {service.flagship && (
           <span className="rounded-full bg-gold-soft px-2.5 py-1 text-[11px] font-semibold text-fg">
-            Offre phare
+            {t.flagshipBadge}
           </span>
         )}
       </div>
@@ -59,7 +63,7 @@ export function ServiceCard({ service }: { service: Service }) {
           {service.upsells.length > 0 && (
             <div className="mt-4">
               <p className="text-xs font-medium text-fg-muted">
-                Complète bien avec
+                {t.pairsWith}
               </p>
               <div className="mt-2 flex flex-wrap gap-2" id={panelId}>
                 {service.upsells.map((id) => (
@@ -86,7 +90,7 @@ export function ServiceCard({ service }: { service: Service }) {
           aria-expanded={open}
           className="ml-auto inline-flex items-center gap-1 text-sm font-medium text-fg-muted hover:text-fg transition-colors"
         >
-          {open ? "Réduire" : "En savoir plus"}
+          {open ? t.showLess : t.showMore}
           <CaretDown
             size={14}
             weight="bold"

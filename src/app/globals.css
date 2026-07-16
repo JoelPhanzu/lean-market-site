@@ -1,5 +1,7 @@
 @import "tailwindcss";
 
+@custom-variant dark (&:where(.dark, .dark *));
+
 :root {
   --bg: #f7f8fa;
   --surface: #ffffff;
@@ -15,21 +17,19 @@
   --ring: #0d356c;
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --bg: #0a1526;
-    --surface: #0f1e34;
-    --surface-2: #142640;
-    --fg: #eef1f6;
-    --fg-muted: #96a4bd;
-    --border: #1f3253;
-    --navy: #4f7bc4;
-    --navy-deep: #0d356c;
-    --navy-soft: #16294a;
-    --gold: #f0b400;
-    --gold-soft: #2a2410;
-    --ring: #f0b400;
-  }
+:root.dark {
+  --bg: #0a1526;
+  --surface: #0f1e34;
+  --surface-2: #142640;
+  --fg: #eef1f6;
+  --fg-muted: #96a4bd;
+  --border: #1f3253;
+  --navy: #4f7bc4;
+  --navy-deep: #0d356c;
+  --navy-soft: #16294a;
+  --gold: #f0b400;
+  --gold-soft: #2a2410;
+  --ring: #f0b400;
 }
 
 @theme inline {

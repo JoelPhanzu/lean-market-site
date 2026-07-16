@@ -4,15 +4,15 @@ import Image from "next/image";
 import { useEffect, useState } from "react";
 import { List, X } from "@phosphor-icons/react/dist/ssr";
 import { CTAButton } from "./CTAButton";
-
-const links = [
-  { href: "#services", label: "Services" },
-  { href: "#methode", label: "Méthode" },
-  { href: "#approche", label: "Approche" },
-  { href: "#faq", label: "FAQ" },
-];
+import { ThemeToggle } from "./ThemeToggle";
+import { LanguageToggle } from "./LanguageToggle";
+import { useLanguage } from "./LanguageContext";
+import { content } from "@/lib/content";
 
 export function Nav() {
+  const { locale } = useLanguage();
+  const t = content[locale].nav;
+  const links = t.links;
   const [scrolled, setScrolled] = useState(false);
   const [open, setOpen] = useState(false);
 
@@ -70,15 +70,17 @@ export function Nav() {
           ))}
         </div>
 
-        <div className="hidden lg:block">
-          <CTAButton variant="primary">Démarrer un projet</CTAButton>
+        <div className="hidden lg:flex items-center gap-3">
+          <LanguageToggle />
+          <ThemeToggle />
+          <CTAButton variant="primary">{t.cta}</CTAButton>
         </div>
 
         <button
           type="button"
           onClick={() => setOpen((v) => !v)}
           className="lg:hidden inline-flex items-center justify-center rounded-full p-2 text-fg hover:bg-surface-2 transition-colors"
-          aria-label={open ? "Fermer le menu" : "Ouvrir le menu"}
+          aria-label={open ? t.closeMenu : t.openMenu}
           aria-expanded={open}
         >
           {open ? <X size={22} /> : <List size={22} />}
@@ -99,9 +101,13 @@ export function Nav() {
               </a>
             ))}
           </div>
+          <div className="mt-4 flex items-center gap-3">
+            <LanguageToggle />
+            <ThemeToggle />
+          </div>
           <div className="mt-3">
             <CTAButton variant="primary" className="w-full">
-              Démarrer un projet
+              {t.cta}
             </CTAButton>
           </div>
         </div>
