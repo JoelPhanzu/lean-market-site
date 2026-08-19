@@ -3,6 +3,7 @@
 import { WhatsappLogo } from "@phosphor-icons/react/dist/ssr";
 import { motion, useReducedMotion } from "motion/react";
 import { whatsappLink } from "@/lib/contact";
+import { trackPixelEvent } from "@/lib/facebookPixel";
 import { useLanguage } from "./LanguageContext";
 import { content } from "@/lib/content";
 
@@ -17,6 +18,7 @@ export function WhatsAppButton() {
       target="_blank"
       rel="noopener noreferrer"
       aria-label={t.ariaLabel}
+      onClick={() => trackPixelEvent("Contact", { content_name: "Bouton WhatsApp" })}
       initial={reduce ? false : { opacity: 0, y: 12 }}
       animate={{ opacity: 1, y: 0 }}
       transition={{ duration: 0.5, delay: 0.6, ease: [0.16, 1, 0.3, 1] }}

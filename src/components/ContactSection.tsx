@@ -10,6 +10,7 @@ import {
 } from "@phosphor-icons/react/dist/ssr";
 import { getServicesByLocale, getServiceByIdLocalized } from "@/lib/services";
 import { CONTACT_EMAIL, WHATSAPP_DISPLAY, whatsappLink } from "@/lib/contact";
+import { trackPixelEvent } from "@/lib/facebookPixel";
 import { useSelection } from "./SelectionContext";
 import { useLanguage } from "./LanguageContext";
 import { content } from "@/lib/content";
@@ -204,6 +205,10 @@ export function ContactSection() {
       }
 
       setStatus("sent");
+      trackPixelEvent("Lead", {
+        content_name: "Formulaire de contact",
+        content_category: selectedIds.join(", ") || "aucun service sélectionné",
+      });
     } catch {
       setStatus("error");
       setErrorMessage(t.networkError);

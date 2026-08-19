@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { Inter, Inter_Tight } from "next/font/google";
 import "./globals.css";
 import { THEME_INIT_SCRIPT } from "@/components/ThemeContext";
+import { FacebookPixel } from "@/components/FacebookPixel";
 
 const inter = Inter({
   variable: "--font-inter",
@@ -59,6 +60,7 @@ export default function RootLayout({
       </head>
       <body className="min-h-full flex flex-col bg-bg text-fg">
         {children}
+        <FacebookPixel />
       </body>
     </html>
   );
