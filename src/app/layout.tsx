@@ -15,7 +15,20 @@ const interTight = Inter_Tight({
   weight: ["500", "600", "700", "800"],
 });
 
-const siteUrl = process.env.NEXT_PUBLIC_SITE_URL ?? "http://localhost:3000";
+/**
+ * Domaine de production. Sert de valeur par défaut pour que les métadonnées de
+ * partage (og:url, og:image) soient correctes même si `NEXT_PUBLIC_SITE_URL`
+ * n'est pas définie sur l'hébergeur — sans quoi le site en ligne s'annonce
+ * comme `localhost` et aucun aperçu ne s'affiche sur Facebook ou WhatsApp.
+ */
+const PRODUCTION_URL = "https://lean-market.com";
+
+// `||` et non `??` : une variable définie mais vide doit retomber sur le défaut.
+const siteUrl =
+  process.env.NEXT_PUBLIC_SITE_URL?.trim() ||
+  (process.env.NODE_ENV === "development"
+    ? "http://localhost:3000"
+    : PRODUCTION_URL);
 const title = "Lean Market | Agence de transformation numérique";
 const description =
   "Lean Market accompagne entrepreneurs, dirigeants et organisations dans leur visibilité, leur communication et leur croissance : sites internet, communication, branding personnel et intégration de l'IA.";
